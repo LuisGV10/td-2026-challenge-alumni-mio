@@ -32,7 +32,7 @@ jobs:
         run: |
           kubectl apply -f k8s/app-config.yml
           kubectl apply -f k8s/frontend-pvc.yml
-          kubectl apply -f k8s/frontend-deployment.yml
+          kubectl apply -f k8s/frontend-deployment-pvc.yml
           kubectl apply -f k8s/frontend-service.yml
 
       - name: Esperar al despliegue
