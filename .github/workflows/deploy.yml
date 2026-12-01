@@ -37,3 +37,8 @@ jobs:
 
       - name: Esperar al despliegue
         run: kubectl rollout status deployment/frontend-td-app --timeout=180s
+
+      - name: Copiar index.html al pod
+        run: |
+          POD=$(kubectl get pod -l app=frontend-td-app -o jsonpath='{.items[0].metadata.name}')
+          kubectl cp index.html $POD:/usr/share/nginx/html/index.html
