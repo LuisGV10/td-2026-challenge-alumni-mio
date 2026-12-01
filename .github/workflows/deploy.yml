@@ -6,22 +6,34 @@ on:
       - main
 
 env:
+  CLUSTER_NAME: luisgv-cluster
+  CLUSTER_ZONE: europe-southwest1-a
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v3
-    - name: Authenticate with Google Cloud
-      uses: google-github-actions/auth@v2
-      with:
-        credentials_json: 
-    - uses: "google-github-actions/setup-gcloud@v2"
-      with:
-        install_components: "gke-gcloud-auth-plugin"
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    - name: Deploy to GKE
-      run: |
-        gcloud container clusters get-credentials $GKE_CLUSTER --zone $GKE_ZONE
-        kubectl cp index.html $(kubectl get pods -l app=frontend-td-app -o jsonpath="{.items[0].metadata.name}"):/usr/share/nginx/html/index.html
+      - name: Autenticar en Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Obtener credenciales de GKE
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.CLUSTER_NAME }}
+          location: ${{ env.CLUSTER_ZONE }}
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Aplicar manifiestos
+        run: |
+          kubectl apply -f k8s/app-config.yml
+          kubectl apply -f k8s/frontend-pvc.yml
+          kubectl apply -f k8s/frontend-deployment.yml
+          kubectl apply -f k8s/frontend-service.yml
+
+      - name: Esperar al despliegue
+        run: kubectl rollout status deployment/frontend-td-app --timeout=180s
